@@ -8,6 +8,7 @@ import {
   str,
   success,
 } from "parser-combinators";
+import { logLine } from "../storage";
 
 export function recoverBySkipping<T, V>(
   parser: Parser<T>,
@@ -71,11 +72,11 @@ export function logg<T>(parser: Parser<T>): Parser<T> {
   return (ctx: Context): Result<T> => {
     const res = parser(ctx);
     if (isFailure(res)) {
-      console.log(`Failure at ${res.ctx.index}: ${res.expected}`);
-      console.log(`History: [${res.history.join(', ')}]`)
+      logLine(`Failure at ${res.ctx.index}: ${res.expected}`);
+      logLine(`History: [${res.history.join(', ')}]`)
       return res;
     } else {
-      console.log(`Success at ${res.ctx.index}: ${JSON.stringify(res.value, null, 2)}`);
+      logLine(`Success at ${res.ctx.index}: ${JSON.stringify(res.value, null, 2)}`);
       return res;
     }
   }

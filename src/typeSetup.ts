@@ -1,4 +1,4 @@
-import { TokenRange } from "parser-combinators";
+import { Token, TokenRange } from "parser-combinators";
 import type {
   Environment,
   EnvironmentFunction,
@@ -45,7 +45,7 @@ export const composeTypeDefinition = (definition: TypeDefinition): string => {
   if (typeof definition.definition.value === 'string') {
     return `${definition.public ? 'pub ' : ''}type ${definition.name.value} ${definition.definition.value}`;
   }
-  return `${definition.public ? 'pub ' : ''}type ${definition.name.value} {\n${Object.entries(definition.definition.value).map(kv => `  ${kv[0]}: ${kv[1]}`).join('\n')}\n}`;
+  return `${definition.public ? 'pub ' : ''}type ${definition.name.value} {\n${Object.entries(definition.definition.value).map(kv => `  ${kv[0]}: ${kv[1].value}`).join('\n')}\n}`;
 }
 
 export const composeFunctionDefinition = (definition: FunctionDefinition, params: string[]): string => {
@@ -157,6 +157,32 @@ export const getDotFunctionsFor = (
     }
   }
   return results;
+}
+
+export const getDotPropertiesFor = (
+  environments: Environment[],
+  type: string
+): [string, string][] => {
+  for (let index = environments.length - 1; index >= 0; index--) {
+    const t = environments[index].types.get(type);
+    if (t) {
+      let props: Record<string, Token<string>>;
+      if (t.type === 'built-in') {
+        if (typeof t.data === 'string') {
+          return [];
+        }
+        props = t.data;
+      } else {
+        const v = t.data.definition.value;
+        if (typeof v === 'string' || Array.isArray(v)) {
+          return [];
+        }
+        props = v;
+      }
+      return Object.entries(props).map(kv => [kv[0], kv[1].value]);
+    }
+  }
+  return [];
 }
 
 export const tryGetDefFunction = (
@@ -649,15 +675,6 @@ export const addType = (name: string, description: string): string => {
   const type: EnvironmentType = {
     type: "built-in",
     data: description,
-  };
-  baseEnvironment.types.set(name, type);
-  return name;
-};
-
-export const addStructType = (name: string, params: Record<string, string>): string => {
-  const type: EnvironmentType = {
-    type: "built-in",
-    data: params
   };
   baseEnvironment.types.set(name, type);
   return name;

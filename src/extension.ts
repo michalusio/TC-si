@@ -1,5 +1,4 @@
 import {
-  commands,
   CodeAction,
   CodeActionKind,
   CompletionItem,
@@ -29,8 +28,6 @@ import {
   window,
   ViewColumn,
   workspace,
-  QuickPickItem,
-  QuickPickItemKind,
   TextDocumentContentProvider,
   EventEmitter,
   TextDocument,
@@ -49,7 +46,7 @@ import {
 import { getPositionInfo, getDeclarations, getPositionInformation } from "./parser";
 import { typeTokenToTypeString } from "./typeSetup";
 import './definitions';
-import { logDebugInfo, showInlayTypeHints } from "./workspace";
+import { showInlayTypeHints } from "./workspace";
 import { compile } from "./compiler";
 import { getTextRepresentation } from "./compiler/representation";
 import systemCode from "./compiler/systemCode.si";
@@ -182,13 +179,19 @@ export function activate(context: ExtensionContext)
     provideCompletionItems(document, position, token, context): ProviderResult<CompletionItem[]> {
       const info = getPositionInfo(document, position.translate(0, -1));
       if (!info || info.current.end !== document.offsetAt(position) - 1) return [];
-      return info.dotFunctionSuggestions.map(s =>  new CompletionItem({
-        label: s[0],
-        description: typeof s[1] === 'string' ? s[1] : document.getText(new Range(
-          document.positionAt(s[1].start),
-          document.positionAt(s[1].end)
-        ))
-      }, CompletionItemKind.Method));
+      return [
+        ...info.dotFunctionSuggestions.map(s =>  new CompletionItem({
+          label: s[0],
+          description: typeof s[1] === 'string' ? s[1] : document.getText(new Range(
+            document.positionAt(s[1].start),
+            document.positionAt(s[1].end)
+          ))
+        }, CompletionItemKind.Method)),
+        ...info.dotPropertySuggestions.map(s =>  new CompletionItem({
+          label: s[0],
+          description: s[1]
+        }, CompletionItemKind.Property))
+      ];
     },
   }
 

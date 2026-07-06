@@ -1,4 +1,4 @@
-import { DiagnosticSeverity, Range, TextDocument } from "vscode";
+import { DiagnosticSeverity, Position, Range, TextDocument } from "vscode";
 import { log, logLine, tokensData } from "./storage";
 import { languageParser } from "./parser";
 import { isFailure, ParseError, Parser, str, Token } from "parser-combinators";
@@ -12,7 +12,7 @@ import {
 import { SimplexDiagnostic } from './SimplexDiagnostic';
 import { RValue } from "./parsers/types/rvalue";
 import { StaticValue, Environment, sameStaticValue } from "./environment";
-import { composeTypeDefinition, doesTypeMatch, filterOnlyConst, getAfterIndexType, getCloseDef, getCloseDot, getCloseType, getCloseVariable, getDotFunctionsFor, getIntSigned, getIntMaxValue, isEnumType, isIntAssignableTo, isIntegerType, transformGenericType, tryGetBinaryOperator, tryGetDefFunction, tryGetDotFunction, tryGetReturnType, tryGetType, tryGetUnaryOperator, tryGetVariable, typeStringToTypeToken, typeTokenToTypeString, getArrayType, getIntContainingType, composeFunctionDefinition, isSignedIntegerType, getParamMapping, applyParamMapping } from "./typeSetup";
+import { composeTypeDefinition, doesTypeMatch, filterOnlyConst, getAfterIndexType, getCloseDef, getCloseDot, getCloseType, getCloseVariable, getDotFunctionsFor, getIntSigned, getIntMaxValue, isEnumType, isIntAssignableTo, isIntegerType, transformGenericType, tryGetBinaryOperator, tryGetDefFunction, tryGetDotFunction, tryGetReturnType, tryGetType, tryGetUnaryOperator, tryGetVariable, typeStringToTypeToken, typeTokenToTypeString, getArrayType, getIntContainingType, composeFunctionDefinition, isSignedIntegerType, getParamMapping, applyParamMapping, getDotPropertiesFor } from "./typeSetup";
 import { explicitReturn, typeCheck } from "./workspace";
 import { clearTimings } from "./parsers/utils";
 
@@ -59,15 +59,30 @@ export const performParsing = (
       const position = document.positionAt(p.index);
       diags.push(
         new SimplexDiagnostic(
-          document.getWordRangeAtPosition(position) ??
-            new Range(position, position),
+          new Range(position, position.translate(0, 1)),
           p.message,
           DiagnosticSeverity.Error
         )
       );
     } else if (p instanceof Error) {
       log.appendLine(p.stack ?? p.message);
-    } else log.appendLine("Error: " + p);
+      diags.push(
+        new SimplexDiagnostic(
+          new Range(0, 0, 0, 1),
+          p.message,
+          DiagnosticSeverity.Error
+        )
+      );
+    } else {
+      log.appendLine("Error: " + p);
+      diags.push(
+        new SimplexDiagnostic(
+          new Range(0, 0, 0, 1),
+          "" + p,
+          DiagnosticSeverity.Error
+        )
+      );
+    }
   }
 
   const issues: { type: string, kind: string, index: number, text: string }[] = [];
@@ -895,7 +910,8 @@ const processRValue = (
           definition: kind.data,
           position: rValue.value,
           info: {
-            dotFunctionSuggestions: getDotFunctionsFor(environments, kind.returnType ?? '?')
+            dotFunctionSuggestions: getDotFunctionsFor(environments, kind.returnType ?? '?'),
+            dotPropertySuggestions: getDotPropertiesFor(environments, kind.returnType ?? '?')
           }
         });
         if (typeCheck() && kind.type === 'user-defined') {
@@ -943,7 +959,7 @@ const processRValue = (
           )
         );
       } else {
-        let props: Record<string, string>;
+        let props: Record<string, Token<string>>;
         if (structTypeDefinition.type === 'built-in') {
           if (typeof structTypeDefinition.data === 'string') {
             results.push(
@@ -985,6 +1001,17 @@ const processRValue = (
               `Cannot find property ${propName} in struct type ${structType}`
             )
           );
+        } else {
+          const propType = props[propName]?.value ?? '?';
+          tokensData.push({
+            definition: `${structType}.${rValue.value.value}: ${propType}`,
+            position: rValue.value,
+            info: {
+              type: propType,
+              dotFunctionSuggestions: getDotFunctionsFor(environments, propType),
+              dotPropertySuggestions: getDotPropertiesFor(environments, propType)
+            }
+          });
         }
       }
       break;
@@ -1010,7 +1037,8 @@ const processRValue = (
           position: rValue.value,
           info: {
             type: kind.returnType ?? undefined,
-            dotFunctionSuggestions: getDotFunctionsFor(environments, kind.returnType ?? '?')
+            dotFunctionSuggestions: getDotFunctionsFor(environments, kind.returnType ?? '?'),
+            dotPropertySuggestions: getDotPropertiesFor(environments, kind.returnType ?? '?')
           }
         });
         if (typeCheck() && kind.type === 'user-defined') {
@@ -1112,7 +1140,8 @@ const checkVariable = (nameToken: Token<VariableName>, document: TextDocument, e
       position: nameToken,
       info: {
         type: kind.varType ?? '?',
-        dotFunctionSuggestions: getDotFunctionsFor(environments, kind.varType ?? '?')
+        dotFunctionSuggestions: getDotFunctionsFor(environments, kind.varType ?? '?'),
+        dotPropertySuggestions: getDotPropertiesFor(environments, kind.varType ?? '?')
       }
     });
   }
@@ -1405,7 +1434,8 @@ const getType = (value: Token<RValue>, document: TextDocument, environments: Env
         position: value,
         info: {
           type: 'Int',
-          dotFunctionSuggestions: getDotFunctionsFor(environments, 'Int')
+          dotFunctionSuggestions: getDotFunctionsFor(environments, 'Int'),
+          dotPropertySuggestions: getDotPropertiesFor(environments, 'Int')
         }
       });
       return 'Int';
@@ -1416,7 +1446,8 @@ const getType = (value: Token<RValue>, document: TextDocument, environments: Env
         position: value,
         info: {
           type: 'String',
-          dotFunctionSuggestions: getDotFunctionsFor(environments, 'String')
+          dotFunctionSuggestions: getDotFunctionsFor(environments, 'String'),
+          dotPropertySuggestions: getDotPropertiesFor(environments, 'String')
         }
       });
       return 'String';
@@ -1436,7 +1467,8 @@ const getType = (value: Token<RValue>, document: TextDocument, environments: Env
         position: value,
         info: {
           type: type ?? '?',
-          dotFunctionSuggestions: getDotFunctionsFor(environments, type ?? '?')
+          dotFunctionSuggestions: getDotFunctionsFor(environments, type ?? '?'),
+          dotPropertySuggestions: getDotPropertiesFor(environments, type ?? '?')
         }
       });
       return type ?? '?';
@@ -1448,7 +1480,8 @@ const getType = (value: Token<RValue>, document: TextDocument, environments: Env
         position: value,
         info: {
           type: type,
-          dotFunctionSuggestions: getDotFunctionsFor(environments, type)
+          dotFunctionSuggestions: getDotFunctionsFor(environments, type),
+          dotPropertySuggestions: getDotPropertiesFor(environments, type)
         }
       });
       return type;
@@ -1459,7 +1492,8 @@ const getType = (value: Token<RValue>, document: TextDocument, environments: Env
         position: value,
         info: {
           type: 'String',
-          dotFunctionSuggestions: getDotFunctionsFor(environments, 'String')
+          dotFunctionSuggestions: getDotFunctionsFor(environments, 'String'),
+          dotPropertySuggestions: getDotPropertiesFor(environments, 'String')
         }
       });
       return 'String';
@@ -1640,7 +1674,7 @@ const getType = (value: Token<RValue>, document: TextDocument, environments: Env
         }
         return '?';
       }
-      let props: Record<string, string>;
+      let props: Record<string, Token<string>>;
       if (structTypeDefinition.type === 'built-in') {
         if (typeof structTypeDefinition.data === 'string') {
           return '?';
@@ -1654,7 +1688,7 @@ const getType = (value: Token<RValue>, document: TextDocument, environments: Env
         props = def;
       }
       const propName = rValue.value.value;
-      return props[propName] ?? '?';
+      return props[propName]?.value ?? '?';
     }
     case 'function': {
       const paramTypes = rValue.parameters.map(param => getType(param, document, environments, diagnostics));

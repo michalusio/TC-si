@@ -6,7 +6,7 @@ def a() Int {
 }
 
 def b() Int {
-    var x = array(12, U8 0)
+    var x = array(<U8>, 12)
 
 
 

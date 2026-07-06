@@ -18,7 +18,8 @@ type PositionInfo = {
 		type?: string;
 	},
 	all: TokenRange[],
-	dotFunctionSuggestions: [string, string | TokenRange][]
+	dotFunctionSuggestions: [string, string | TokenRange][],
+	dotPropertySuggestions: [string, string][]
 };
 
 export const getPositionInfo = (document: TextDocument, position: Position): PositionInfo | null => {
@@ -39,7 +40,8 @@ export const getPositionInfo = (document: TextDocument, position: Position): Pos
 		definition: token.definition,
 		info: definitionToken?.info ?? {},
 		all: allTokens.map(t => t.position),
-		dotFunctionSuggestions: token.info.dotFunctionSuggestions ?? []
+		dotFunctionSuggestions: token.info.dotFunctionSuggestions ?? [],
+		dotPropertySuggestions: token.info.dotPropertySuggestions ?? []
 	};
 }
 

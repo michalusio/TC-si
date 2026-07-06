@@ -1,5 +1,6 @@
 import { addBinary, addDef, anyType, arr } from "../typeSetup";
 import { boolType } from "./bool";
+import { componentType } from "./componentType";
 import { intType } from "./int";
 import { stringType } from "./string";
 
@@ -15,27 +16,19 @@ addDef("get_memory", "pub def get_memory(label: String) Int {", intType, [string
 addDef("get_setting", "pub def get_setting(idx: StateIndex) U64 {", 'U64', ['StateIndex']);
 addDef("set_setting", "pub def set_setting(idx: StateIndex, value: U64) {", null, ['StateIndex', 'U64']);
 addDef("has_ram", "pub def has_ram() Bool {", boolType, []);
-addDef("has_dual_load_ram", "pub def has_dual_load_ram() Bool {", boolType, []);
-addDef("get_ram_count", "pub def get_ram_count() Int {", intType, []);
-addDef("get_ram_width", "pub def get_ram_width() Int {", intType, []);
-addDef("get_ram_width_2", "pub def get_ram_width_2() Int {", intType, []);
 addDef("get_ram_value", "pub def get_ram_value(label: String, address: Int, size: @Size) @Size {", anyType, [stringType, intType, anyType]);
 addDef("set_ram_value", "pub def set_ram_value(label: String, offset: Int, value: @Type) {", null, [stringType, intType, anyType]);
-addDef("get_ssd_value", "pub def get_ssd_value(address: Int) Int {", intType, [intType]);
-addDef("get_ssd_size", "pub def get_ssd_size() Int {", intType, []);
 addDef("get_ram_size", "pub def get_ram_size() Int {", intType, []);
 addDef("get_delay_score", "pub def get_delay_score() Int {", intType, []);
-addDef("get_component_count", "pub def get_component_count() Int {", intType, []);
 addDef("get_program_address", "pub def get_program_address() Int {", intType, []);
 addDef("get_program_output", "pub def get_program_output() Int {", intType, []);
-addDef("get_level_memory", "pub def get_level_memory(id: String) Int {", intType, [stringType]);
 addDef("set_custom_input_text", "pub def set_custom_input_text(text: String) {", null, [stringType]);
 addDef("set_error", "pub def set_error(input: String) {", null, [stringType]);
 addDef("output", "pub def output(text: String) {", null, [stringType]);
 addDef("add_keyboard_value", "pub def add_keyboard_value(up: Bool, value: U8) {", null, [boolType, 'U8']);
 addDef("get_command", "pub def get_command(idx: CommandIndex) U64 {", 'U64', ['CommandIndex']);
 addDef("get_component_count", "pub def get_component_count() Int {", intType, []);
-addDef("get_component_count", "pub def get_component_count(component_type: ComponentType) Int {", intType, ['ComponentType']);
+addDef("get_component_count", "pub def get_component_count(component_type: ComponentType) Int {", intType, [componentType]);
 addDef("has_time_component", "pub def has_time_component() Bool {", boolType, []);
 addDef("has_keyboard_component", "pub def has_keyboard_component() Bool {", boolType, []);
 addDef("has_console_component", "pub def has_console_component() Bool {", boolType, []);

@@ -42,12 +42,8 @@ addBinary(
 );
 
 addDef("_size", "pub def _size(data: @Any) Int {", intType, [anyType]);
-addDef(
-  "array",
-  "pub def array(length: Int, value: @Any) [@Any] {",
-  arr(anyType),
-  [intType, anyType]
-);
+addDef("array", "pub def array(type: @Any, length: Int) [@Any] {", arr(anyType), [anyType, intType]);
+addDef("type_of_element", "pub def type_of_element(array: [@Any]) @Any {", anyType, [arr(anyType)]);
 
 addDot("push", "pub dot push(arr: [@Any], value: @Any) {", null, [arr(anyType), anyType]);
 addDot("pop", "pub dot pop(arr: [@Any]) @Any {", anyType, [arr(anyType)]);

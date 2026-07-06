@@ -1,4 +1,4 @@
-import { TokenRange } from "parser-combinators";
+import { Token, TokenRange } from "parser-combinators";
 import { FunctionDefinition, FunctionKind, OperatorKind, TypeDefinition, VariableKind } from "./parsers/types/ast";
 
 export type EnvironmentVariable = {
@@ -52,7 +52,7 @@ export type EnvironmentType = {
   data: TypeDefinition;
 } | {
   type: 'built-in';
-  data: string | Record<string, string>;
+  data: string | Record<string, Token<string>>;
 };
 
 export type StaticValue =

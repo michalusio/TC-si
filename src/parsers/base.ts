@@ -207,7 +207,7 @@ const structDefinitionParamList = exhaust(
                 )
             )
         ),
-        ([_, name, __, ___, ____, type]) => [name, type.value] as const
+        ([_, name, __, ___, ____, type]) => [name, type] as const
     ),
     rcb
 );

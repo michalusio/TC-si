@@ -1,5 +1,11 @@
 # Change Log
 
+## [0.8.2]
+- Showing parsing error at the approximate location of parsing failure
+- Showing hover tooltips for struct properties
+- Showing dot completion hints for struct properties
+- Changed builtin method definitions to better conform to TC 2.0
+
 ## [0.8.1]
 - Fixed hints and hovers not showing up for non-compilation files
 

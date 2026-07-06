@@ -25,6 +25,7 @@ export type TokenData = {
 	info: {
 		range?: TokenRange,
 		type?: string;
+		dotPropertySuggestions?: [string, string][];
 		dotFunctionSuggestions?: [string, string | TokenRange][];
 	}
 };
@@ -70,7 +71,8 @@ export const migrateTokenData = (from: TextDocument, to: TextDocument, diags: Si
 						? s
 						: [s[0], offsetTokenRange(s[1])]
 					)
-					: undefined
+					: undefined,
+				dotPropertySuggestions: token.info.dotPropertySuggestions
 			}
 		})
 		.filter(token => token.position.start >= 0);

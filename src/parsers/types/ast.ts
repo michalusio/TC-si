@@ -12,7 +12,7 @@ export type TypeDefinition = {
     type: 'type-definition',
     public: boolean,
     name: Token<string>,
-    definition: Token<string> | Token<string[]> | Token<Record<string, string>>
+    definition: Token<string> | Token<string[]> | Token<Record<string, Token<string>>>
 }
 
 export type VariableName = {
